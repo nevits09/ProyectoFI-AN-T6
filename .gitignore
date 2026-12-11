@@ -1,0 +1,14 @@
+# Maven / Java
+backend/target/
+*.jar
+*.class
+
+# Node / Wrangler / Vercel
+node_modules/
+.wrangler/
+.vercel/
+.dev.vars
+
+# Environment variables
+.env
+.env.*

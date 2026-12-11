@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor de Solicitudes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: grid; gap: 0.75rem; margin-bottom: 2rem; }
+    input, textarea, button { padding: 0.6rem; font-size: 1rem; }
+    button { background: #111; color: #fff; border: none; cursor: pointer; }
+    .card { border: 1px solid #ddd; padding: 1rem; margin-bottom: 0.75rem; border-radius: 6px;
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Nueva Solicitud</h1>
+  <form id="form">
+    <input id="titulo" placeholder="Título" maxlength="100" required />
+    <input id="email" type="email" placeholder="Correo para notificación" required />
+    <textarea id="descripcion" placeholder="Descripción" required></textarea>
+    <button type="submit">Guardar y Notificar</button>
+  </form>
+
+  <h2>Solicitudes Registradas</h2>
+  <div id="lista"></div>
+
+  <script>
+    const API_URL = "https://backend-production-66497e30.up.railway.app/api/solicitudes";
+
+    function escaparHtml(texto) {
+      return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function cargar() {
+      const res = await fetch(API_URL);
+      if (!res.ok) {
+        document.getElementById("lista").innerHTML = "<p>Error al cargar solicitudes.</p>";
+        return;
+      }
+      const datos = await res.json();
+      document.getElementById("lista").innerHTML = datos.map(s => `
+        <div class="card">
+          <div>
+            <strong>${escaparHtml(s.titulo)}</strong> (${escaparHtml(s.email)})<br/>
+            <small>${escaparHtml(s.descripcion)}</small>
+          </div>
+          <button onclick="eliminar(${Number(s.id)})">Eliminar</button>
+        </div>
+      `).join("");
+    }
+
+    async function eliminar(id) {
+      const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await cargar();
+      }
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: document.getElementById("titulo").value,
+          email: document.getElementById("email").value,
+          descripcion: document.getElementById("descripcion").value
+        })
+      });
+      if (res.ok) {
+        e.target.reset();
+        await cargar();
+      } else {
+        alert("No se pudo guardar la solicitud.");
+      }
+    });
+
+    cargar();
+  </script>
+</body>
+</html>
